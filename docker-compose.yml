@@ -1,0 +1,18 @@
+services:
+  pgvector:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    container_name: pgvector
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before running Docker Compose}
+  ### uncomment the following section to run a PostgreSQL container without pgvector extension
+  # pgvector-no-vector:
+  #   image: pgvector/pgvector:0.8.7-pg18-trixie
+  #   container_name: pgvector-no-vector
+  #   ports:
+  #     - "5433:5432"
+  #   environment:
+  #     - POSTGRES_DB=postgres
+  #     - POSTGRES_PASSWORD=<local-password>

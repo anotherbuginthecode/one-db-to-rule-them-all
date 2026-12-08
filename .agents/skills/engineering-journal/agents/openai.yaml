@@ -1,0 +1,4 @@
+interface:
+  display_name: "Engineering Journal"
+  short_description: "Capture engineering lessons and evidence for reusable chapters"
+  default_prompt: "Use $engineering-journal to capture this development session."
