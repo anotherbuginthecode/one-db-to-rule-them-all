@@ -1,6 +1,6 @@
 # 00 - An Unexpected Journey
 
-Status: in progress
+**Status** Complete (verified).
 
 ## The problem
 
@@ -62,6 +62,32 @@ The current CLI uses `pool.query()` for both independent checks and calls `pool.
 
 After removing the unused `pool.connect()` call, the maintainer reran the CLI with `vector` present and absent. Both runs returned to the prompt, with exit code `0` when the extension was installed and `1` when it was absent. These were manual checks.
 
-## Open questions and next steps
+## Clean-checkout verification
 
-Add the tiny synthetic fixture corpus required by the roadmap. The schema constraints exercise, automated tests, and documented clean-checkout verification are still pending.
+On 2026-12-08, a fresh local clone at `ac81446` started with no `.env`, compiled output, or installed dependencies. The smoke check ran on the versions below. The temporary Compose project overrode the container name and assigned a free loopback port to avoid collisions with the development database. The test read that port from Compose and passed it to the host-side CLI as `PGPORT`.
+
+| Component | Version used |
+| --- | --- |
+| Node.js | 26.14.0 |
+| npm | 11.10.1 |
+| Docker Compose | 5.7.1 |
+| PostgreSQL | 18.7 (Debian 18.7-1.pgdg13+2) |
+| pgvector | 0.8.7 |
+| Container image | `pgvector/pgvector:0.8.7-pg18-trixie` |
+| Resolved image digest | `sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa` |
+
+Compose applies no explicit CPU or memory limits to this service. The test checked correctness and process exit behavior.
+
+| [Phase 00 criterion](../../BRIEF.md#00--an-unexpected-journey-34h) | Evidence |
+| --- | --- |
+| Start PostgreSQL from a clean checkout | `npm ci` and `npm run build` succeeded. Compose started PostgreSQL, and `pg_isready` reported that it was accepting connections. |
+| Apply the SQL migration | The extension catalog changed from `installed_version = NULL` to `0.8.7` after the migration returned `CREATE EXTENSION`. |
+| Run the CLI health check | The CLI connected over TCP. It returned to the prompt with exit code `1` before the migration and `0` afterward. Both runs completed within the smoke check's 15-second timeout. |
+| Keep credentials out of Git | Compose reads the password from the environment, and the test generated it in the shell. Local environment files are ignored. |
+| Include a small corpus | Three English Markdown summaries cover [terrain and distance](../../datasets/tautz-2004-honeybee-odometry.md), [mantis risk and recruitment](../../datasets/bray-nieh-2014-mantis-foraging.md), and [hornet threats and stop signals](../../datasets/tan-2016-honey-bee-stop-signals.md). Each records its DOI and source license. |
+| Study schema constraints | A temporary-table test confirmed that PostgreSQL rejects duplicate names through `UNIQUE`, missing counts through `NOT NULL`, and zero counts through `CHECK (copies > 0)`. |
+| Document the setup and decisions | The [quickstart](../../README.md#getting-started) records the startup, migration, and health-check commands. The table above records the versions tested. |
+
+## Next step
+
+Phase 01 starts with document identity and chunk provenance. Decide what identifies a document across repeated imports and what each chunk must retain to point back to its source. Use one corpus file to verify those choices before adding embeddings.

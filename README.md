@@ -4,7 +4,7 @@
 
 An open-source experiment exploring PostgreSQL as the only data infrastructure behind a small AI application.
 
-**Status:** planning / Phase 00. No working demo or benchmark results yet.
+**Status:** Phase 00 complete. The PostgreSQL setup and CLI health check are ready to reproduce.
 
 ## Why?
 
@@ -32,7 +32,32 @@ See [BRIEF.md](BRIEF.md) for the research questions, proposed architecture, deta
 
 ## Getting started
 
-Implementation has not started yet. Setup instructions, runnable examples and benchmark reproduction commands will be added as phases are completed.
+The Phase 00 health check connects to PostgreSQL from the host, reports the database name and checks that `vector` is installed. Start from a clean checkout with Node.js 26 LTS, Docker Compose, OpenSSL, and port 5432 available.
+
+```sh
+npm ci
+npm run build
+
+export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+docker compose up -d pgvector
+docker compose exec -T pgvector pg_isready -h 127.0.0.1 -U postgres -d postgres
+```
+
+Once `pg_isready` reports `accepting connections`, apply the first migration to the fresh database.
+
+```sh
+docker compose exec -T pgvector psql -X -U postgres -d postgres \
+  -v ON_ERROR_STOP=1 --single-transaction -f - < migrations/001_enable_vector.sql
+```
+
+Run the health check from the same shell.
+
+```sh
+PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=postgres \
+  PGPASSWORD="$POSTGRES_PASSWORD" npm run health
+```
+
+The expected output includes `PostgreSQL OK: postgres` and `Vector Extension Status: installed (version: 0.8.7)`, followed by exit code `0`. On a fresh database before the migration, the CLI reports the missing extension and exits with code `1`. The image reads `POSTGRES_PASSWORD` when it first initializes the database. When reusing existing database storage, use the password set at initialization. [Phase 00 journal](docs/chapters/00-an-unexpected-journey.md)
 
 Feedback on assumptions, correctness and experimental design is welcome via GitHub issues. Please discuss scope changes before implementing them.
 
