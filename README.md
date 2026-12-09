@@ -1,38 +1,19 @@
 # One Database to Rule Them All
 
-> One database. Many responsibilities. An experiment in architectural simplicity.
+I'm building a small AI knowledge base with PostgreSQL as its only data service. It will ingest Markdown documents, retrieve relevant passages and answer questions with citations. I want to find out what happens when retrieval, background jobs and caching share a database, and what would justify giving any of them a service of its own.
 
-An open-source experiment exploring PostgreSQL as the only data infrastructure behind a small AI application.
+I'm writing the SQL and application code for the core mechanisms so I can follow each guarantee to its source. Can a worker recover a job after a crash? Will an answer still point to the right passage after the source changes? What happens to search latency while workers are writing? This journal follows the decisions, the experiments that test them and what I take into the next phase.
 
-**Status:** Phase 00 complete. The PostgreSQL setup and CLI health check are ready to reproduce.
+## Journal
 
-## Why?
+- [00 · An Unexpected Journey](docs/chapters/00-an-unexpected-journey.md). When does `vector` become visible to another session, and why can a successful health check still hang on exit? The database setup and CLI check have been verified from a clean checkout.
+- [01 · The Fellowship of the Database](docs/chapters/01-the-fellowship-of-the-database.md). How do I keep a retrieved passage tied to the exact version of its source? The ingestion path has been verified with a fake provider and with MiniLM.
 
-How far can a modern AI application go before PostgreSQL stops being enough?
-
-Rather than assume that every workload needs a dedicated service, this project explores relational storage, vector and full-text search, durable queues, caching, notifications and AI telemetry in one database. The goal is to understand correctness, performance, operational trade-offs and when specialization is warranted, not to prove that PostgreSQL always wins.
-
-The reference application will be a small CLI-first knowledge base. Individual experiments will be independently runnable. Core mechanisms will be implemented and studied directly, without hiding them behind AI frameworks.
-
-## The journey
-
-| Phase | Experiment |
-| --- | --- |
-| 00 | An Unexpected Journey: setup and database foundations |
-| 01 | The Fellowship of the Database: document ingestion |
-| 02 | The Two Searches: keyword, vector and hybrid retrieval |
-| 03 | The Return of the Queue: durable background jobs |
-| 04 | The Cache of Power: exact and semantic caching |
-| 05 | The Beacons of Gondor: persistent events and notifications |
-| 06 | The Eye of PostgreSQL: memory and AI telemetry |
-| 07 | Mount Doom: mixed-workload benchmarks and failure testing |
-| 08 | There and Back Again: documentation and findings |
-
-See [BRIEF.md](BRIEF.md) for the research questions, proposed architecture, detailed roadmap and experimental methodology. Plans may change as evidence emerges.
+The next experiments cover keyword, vector and hybrid retrieval, then durable jobs, caching, notifications and AI telemetry. I'll use isolated and mixed workloads to see where sharing an instance affects latency and throughput. [Project brief and roadmap](BRIEF.md)
 
 ## Getting started
 
-The Phase 00 health check connects to PostgreSQL from the host, reports the database name and checks that `vector` is installed. Start from a clean checkout with Node.js 26 LTS, Docker Compose, OpenSSL, and port 5432 available.
+The Phase 00 health check connects to PostgreSQL from the host, reports the database name and checks that `vector` is installed. Start from a clean checkout with Node.js 26 (verified with 26.14.0), Docker Compose, OpenSSL, and port 5432 available.
 
 ```sh
 npm ci
@@ -57,9 +38,32 @@ PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=postgres \
   PGPASSWORD="$POSTGRES_PASSWORD" npm run health
 ```
 
-The expected output includes `PostgreSQL OK: postgres` and `Vector Extension Status: installed (version: 0.8.7)`, followed by exit code `0`. On a fresh database before the migration, the CLI reports the missing extension and exits with code `1`. The image reads `POSTGRES_PASSWORD` when it first initializes the database. When reusing existing database storage, use the password set at initialization. [Phase 00 journal](docs/chapters/00-an-unexpected-journey.md)
+The expected output includes `PostgreSQL OK: postgres` and `Vector Extension Status: installed (version: 0.8.7)`, followed by exit code `0`. On a fresh database before the migration, the CLI reports the missing extension and exits with code `1`. The image reads `POSTGRES_PASSWORD` when it first initializes the database. When reusing existing database storage, use the password set at initialization.
 
-Feedback on assumptions, correctness and experimental design is welcome via GitHub issues. Please discuss scope changes before implementing them.
+### Import a document
+
+The ingestion command was verified with Node.js 24 LTS on macOS Intel. After enabling `vector`, apply the document schema and ingestion-version migration in order. If `002` is already applied, start with `003`.
+
+```sh
+docker compose exec -T pgvector psql -X -U postgres -d postgres \
+  -v ON_ERROR_STOP=1 --single-transaction -f - < migrations/002_create_documents_metadata.sql
+docker compose exec -T pgvector psql -X -U postgres -d postgres \
+  -v ON_ERROR_STOP=1 --single-transaction -f - < migrations/003_version_ingestion.sql
+```
+
+From the repository root, build and import a corpus file:
+
+```sh
+npm run build
+PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=postgres \
+  PGPASSWORD="$POSTGRES_PASSWORD" npm run cli -- ingest datasets/tautz-2004-honeybee-odometry.md
+```
+
+The first import downloads the pinned MiniLM model if its files are missing from the local cache. LangChain splits each section and provides the embedding interface. The command reports the source path, revision ID, chunk count, and one of three statuses. `imported` creates a revision, `unchanged` reuses the current revision, and `reactivated` makes an earlier revision current. Each chunk keeps its section heading and position within its original revision. The first reimport after migrating an existing database builds a new revision with the LangChain splitter and preserves earlier chunks for citations.
+
+Run `npm test` for chunking tests. To run `npm run test:integration`, set `PHASE01_TEST_DATABASE_URL` to a disposable PostgreSQL database with migration `001` applied. The test suite creates its own schema, applies `002` and `003`, and uses a deterministic fake provider. Run `node tests/manual/embedding-provider.mjs` after the build to check the real embedding provider.
+
+Feedback on correctness, assumptions and experiment design is welcome via GitHub issues. Please discuss scope changes before implementing them.
 
 ## Inspiration
 

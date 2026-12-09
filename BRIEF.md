@@ -71,7 +71,7 @@ flowchart TD
 
 One PostgreSQL instance is the only persistent data, search, caching and messaging infrastructure. External inference providers are allowed; they are not data infrastructure. Local test fixtures and exported benchmark reports are allowed. No Redis, Kafka, Elasticsearch, Pinecone or object storage dependency. PostgreSQL extensions are allowed with explicit justification.
 
-Proposed stack: TypeScript, Node.js, `pg` driver, plain SQL migrations, PostgreSQL with pgvector, Docker Compose, direct model SDK, Vitest and Testcontainers. Benchmark using SQL and TypeScript scripts; k6 only if an HTTP interface is eventually needed. Pin versions and document resource limits. Avoid ORM and agent/RAG frameworks for core experiments. These are starting decisions, not immutable requirements.
+Proposed stack: TypeScript, Node.js, `pg` driver, plain SQL migrations, PostgreSQL with pgvector, Docker Compose, direct model SDK, Vitest and Testcontainers. Benchmark using SQL and TypeScript scripts; k6 only if an HTTP interface is eventually needed. Pin versions and document resource limits. LangChain components can handle text splitting and expose a standard embedding interface. The core database experiments use explicit SQL and avoid ORMs and framework-managed retrieval. These are starting decisions, not immutable requirements.
 
 Suggested layout:
 
