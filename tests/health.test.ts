@@ -7,6 +7,7 @@ const appWith = (checkDatabase: () => Promise<void>) =>
     ingestPage: async (url) => ({ url, status: "ingested" }),
     listDocuments: async () => [],
     search: async () => [],
+    ask: async () => ({ answer: "", sources: [] }),
   })
 
 test("is ok when the database answers", async () => {

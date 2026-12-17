@@ -1,4 +1,5 @@
 import { Hono } from "hono"
+import type { Answer } from "../application/ask"
 import type { IngestResult } from "../application/ingest-page"
 import type { DocumentSummary } from "../domain/document"
 import { InvalidLinkError } from "../domain/link"
@@ -9,10 +10,11 @@ type Deps = {
   ingestPage: (link: string) => Promise<IngestResult>
   listDocuments: () => Promise<DocumentSummary[]>
   search: (query: string, options: { mode?: SearchMode }) => Promise<SearchResult[]>
+  ask: (question: string) => Promise<Answer>
 }
 
 // Everything is passed in, so tests don't need a real Postgres or OpenAI.
-export function createApp({ checkDatabase, ingestPage, listDocuments, search }: Deps) {
+export function createApp({ checkDatabase, ingestPage, listDocuments, search, ask }: Deps) {
   const app = new Hono()
 
   app.get("/health", async (c) => {
@@ -51,6 +53,19 @@ export function createApp({ checkDatabase, ingestPage, listDocuments, search }: 
     }
 
     return c.json(await search(query, { mode }))
+  })
+
+  app.post("/ask", async (c) => {
+    const body = await c.req.json<{ question?: unknown }>().catch(() => null)
+    const question = typeof body?.question === "string" ? body.question.trim() : ""
+    if (!question) return c.json({ error: 'Send {"question": "..."}' }, 400)
+
+    try {
+      return c.json(await ask(question))
+    } catch (error) {
+      console.error("Answering failed:", error)
+      return c.json({ error: "Could not answer, try again" }, 502)
+    }
   })
 
   return app

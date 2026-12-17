@@ -22,7 +22,7 @@ Phase 1:
 - [x] Chunking
 - [x] Embeddings and storage
 - [x] Hybrid search
-- [ ] Answers with sources
+- [x] Answers with sources
 - [ ] Web app
 
 ## Getting started
@@ -30,7 +30,7 @@ Phase 1:
 You need Docker, pnpm and Node.js 24 LTS.
 
 ```sh
-cp .env.template .env   # set OPENAI_API_KEY to ingest pages
+cp .env.template .env   # set OPENAI_API_KEY and GROQ_API_KEY
 pnpm install
 docker compose up -d
 pnpm migrate
@@ -57,6 +57,13 @@ Search the stored pages (`mode` is `hybrid`, `vector` or `text`):
 curl -X POST localhost:3000/search -H 'content-type: application/json' \
   -d '{"query": "how do workers avoid taking the same job?"}'
 pnpm evaluate   # compares the three modes on eval/questions.json
+```
+
+Ask a question and get an answer with its sources (set `GROQ_MODEL` to change the model):
+
+```sh
+curl -X POST localhost:3000/ask -H 'content-type: application/json' \
+  -d '{"question": "How can Postgres work as a job queue?"}'
 ```
 
 Turn a web page into Markdown without storing it:

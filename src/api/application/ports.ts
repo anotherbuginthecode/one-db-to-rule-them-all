@@ -29,3 +29,6 @@ export type FindChunks = (query: {
   mode: SearchMode
   limit: number
 }) => Promise<SearchResult[]>
+
+// Sends instructions and a message to an LLM and returns its reply.
+export type Complete = (prompt: { system: string; user: string }) => Promise<string>
