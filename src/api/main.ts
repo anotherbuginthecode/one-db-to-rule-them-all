@@ -1,11 +1,20 @@
 import { serve } from "@hono/node-server"
+import { ingestPage } from "./application/ingest-page"
 import { createApp } from "./http/app"
+import { embed } from "./infrastructure/openai/embed"
+import { createDocumentRepository } from "./infrastructure/postgres/document-repository"
 import { pool } from "./infrastructure/postgres/pool"
+import { fetchPage } from "./infrastructure/web/fetch-page"
+import { toMarkdown } from "./infrastructure/web/to-markdown"
+
+const documents = createDocumentRepository(pool)
 
 const app = createApp({
   checkDatabase: async () => {
     await pool.query("SELECT 1")
   },
+  ingestPage: (link) => ingestPage(link, { fetchPage, toMarkdown, embed, documents }),
+  listDocuments: () => documents.list(),
 })
 
 // Without this, a dropped idle connection (e.g. Postgres restarting) crashes the app.

@@ -1,8 +1,23 @@
 // What the use cases need from the outside world. Infrastructure provides it.
-import type { Page } from "../domain/page"
+import type { Chunk } from "../domain/chunk"
+import type { DocumentSummary } from "../domain/document"
+import type { Article, Page } from "../domain/page"
 
 export type FetchPage = (url: URL) => Promise<Page>
 
 export type ToMarkdown = (page: Page) => { title: string; markdown: string }
 
-export type Embed = (text: string) => Promise<number[]>
+// Returns one vector per text, in the same order.
+export type Embed = (texts: string[]) => Promise<number[][]>
+
+export type DocumentRepository = {
+  findByUrl(url: string): Promise<{ status: string; contentHash: string | null } | null>
+  // Replaces the page and all its chunks, all or nothing.
+  save(
+    article: Article,
+    contentHash: string,
+    chunks: (Chunk & { embedding: number[] })[],
+  ): Promise<void>
+  saveFailure(url: string, error: string): Promise<void>
+  list(): Promise<DocumentSummary[]>
+}

@@ -5,7 +5,7 @@ It builds a small RAG (Retrieval-Augmented Generation) app, then uses the same d
 
 ## Status
 
-Work in progress. So far you can run the API's health check and turn a web page into Markdown.
+Work in progress. So far you can ingest web pages: they are converted, split, embedded and stored in Postgres.
 
 | Phase | What | Status |
 |---|---|---|
@@ -19,8 +19,8 @@ Phase 1:
 - [x] Project setup and migrations
 - [x] Database schema
 - [x] Web page to Markdown
-- [ ] Chunking
-- [ ] Embeddings and storage
+- [x] Chunking
+- [x] Embeddings and storage
 - [ ] Hybrid search
 - [ ] Answers with sources
 - [ ] Web app
@@ -30,7 +30,7 @@ Phase 1:
 You need Docker, pnpm and Node.js 24 LTS.
 
 ```sh
-cp .env.template .env   # API keys are not used by the commands below
+cp .env.template .env   # set OPENAI_API_KEY to ingest pages
 pnpm install
 docker compose up -d
 pnpm migrate
@@ -43,10 +43,19 @@ Then check that the API reaches the database:
 curl localhost:3000/health
 ```
 
-Turn a web page into Markdown:
+Ingest a page, then list what is stored:
+
+```sh
+curl -X POST localhost:3000/documents -H 'content-type: application/json' \
+  -d '{"url": "https://mccue.dev/pages/8-16-24-just-use-postgres"}'
+curl localhost:3000/documents
+```
+
+Turn a web page into Markdown without storing it:
 
 ```sh
 pnpm preview https://mccue.dev/pages/8-16-24-just-use-postgres
+# add --chunks to see how it is split for search
 ```
 
 Run the checks:

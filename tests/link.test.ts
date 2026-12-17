@@ -11,3 +11,7 @@ test.each(["not a link", "ftp://example.com", "http://127.0.0.1", "http://localh
     expect(() => parseLink(link)).toThrow("Not a public web link")
   },
 )
+
+test("ignores the #section part", () => {
+  expect(parseLink("https://example.com/post#intro").href).toBe("https://example.com/post")
+})
