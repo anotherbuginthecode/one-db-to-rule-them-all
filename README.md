@@ -21,7 +21,7 @@ Phase 1:
 - [x] Web page to Markdown
 - [x] Chunking
 - [x] Embeddings and storage
-- [ ] Hybrid search
+- [x] Hybrid search
 - [ ] Answers with sources
 - [ ] Web app
 
@@ -49,6 +49,14 @@ Ingest a page, then list what is stored:
 curl -X POST localhost:3000/documents -H 'content-type: application/json' \
   -d '{"url": "https://mccue.dev/pages/8-16-24-just-use-postgres"}'
 curl localhost:3000/documents
+```
+
+Search the stored pages (`mode` is `hybrid`, `vector` or `text`):
+
+```sh
+curl -X POST localhost:3000/search -H 'content-type: application/json' \
+  -d '{"query": "how do workers avoid taking the same job?"}'
+pnpm evaluate   # compares the three modes on eval/questions.json
 ```
 
 Turn a web page into Markdown without storing it:

@@ -1,0 +1,12 @@
+[
+  { "question": "How do workers pick a job without two of them taking the same one?", "expect": "SKIP LOCKED" },
+  { "question": "What is the maximum size of a NOTIFY message?", "expect": "8,000" },
+  { "question": "How can I cache data without paying for the write-ahead log?", "expect": "UNLOGGED" },
+  { "question": "Why does my filtered vector query return fewer rows than I asked for?", "expect": "iterative_scan" },
+  { "question": "How do I merge keyword results and embedding results into one ranking?", "expect": "Reciprocal Rank Fusion" },
+  { "question": "Is it fine to run a website on a database stored in a single file?", "expect": "sqlite" },
+  { "question": "Could I just keep my data in a spreadsheet?", "expect": "Google Sheets" },
+  { "question": "vector_cosine_ops", "expect": "vector_cosine_ops" },
+  { "question": "When should I move away from Postgres to something else?", "expect": "MEASURED reason" },
+  { "question": "Which npm package do I install to use vectors from JavaScript?", "expect": "npm install" }
+]

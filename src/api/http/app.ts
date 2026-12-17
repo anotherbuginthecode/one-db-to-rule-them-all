@@ -2,15 +2,17 @@ import { Hono } from "hono"
 import type { IngestResult } from "../application/ingest-page"
 import type { DocumentSummary } from "../domain/document"
 import { InvalidLinkError } from "../domain/link"
+import { SEARCH_MODES, type SearchMode, type SearchResult } from "../domain/search"
 
 type Deps = {
   checkDatabase: () => Promise<void>
   ingestPage: (link: string) => Promise<IngestResult>
   listDocuments: () => Promise<DocumentSummary[]>
+  search: (query: string, options: { mode?: SearchMode }) => Promise<SearchResult[]>
 }
 
 // Everything is passed in, so tests don't need a real Postgres or OpenAI.
-export function createApp({ checkDatabase, ingestPage, listDocuments }: Deps) {
+export function createApp({ checkDatabase, ingestPage, listDocuments, search }: Deps) {
   const app = new Hono()
 
   app.get("/health", async (c) => {
@@ -39,6 +41,17 @@ export function createApp({ checkDatabase, ingestPage, listDocuments }: Deps) {
   })
 
   app.get("/documents", async (c) => c.json(await listDocuments()))
+
+  app.post("/search", async (c) => {
+    const body = await c.req.json<{ query?: unknown; mode?: unknown }>().catch(() => null)
+    const query = typeof body?.query === "string" ? body.query.trim() : ""
+    const mode = SEARCH_MODES.find((m) => m === (body?.mode ?? "hybrid"))
+    if (!query || !mode) {
+      return c.json({ error: `Send {"query": "...", "mode": "${SEARCH_MODES.join(" | ")}"}` }, 400)
+    }
+
+    return c.json(await search(query, { mode }))
+  })
 
   return app
 }
