@@ -5,11 +5,11 @@ It builds a small RAG (Retrieval-Augmented Generation) app, then uses the same d
 
 ## Status
 
-Work in progress. So far you can ingest web pages: they are converted, split, embedded and stored in Postgres.
+Work in progress. Phase 1 works: add web pages, then chat with them.
 
 | Phase | What | Status |
 |---|---|---|
-| 1 | RAG with pgvector and full-text search | in progress |
+| 1 | RAG with pgvector and full-text search | done |
 | 2 | High volume ingestion with pg-boss | planned |
 | 3 | Cache for frequently asked questions | planned |
 | 4 | Pub/sub with `LISTEN/NOTIFY` | planned |
@@ -23,7 +23,7 @@ Phase 1:
 - [x] Embeddings and storage
 - [x] Hybrid search
 - [x] Answers with sources
-- [ ] Web app
+- [x] Web app
 
 ## Getting started
 
@@ -37,7 +37,13 @@ pnpm migrate
 pnpm dev
 ```
 
-Then check that the API reaches the database:
+In a second terminal, start the web app and open <http://localhost:5173>:
+
+```sh
+pnpm dev:web
+```
+
+To check that the API reaches the database:
 
 ```sh
 curl localhost:3000/health
@@ -91,7 +97,7 @@ src/
     http/            Hono routes
     cli/             command line tools
     main.ts          wires everything together
-  client/            web app (not built yet)
+  client/            web app: React, Vite, shadcn/ui
 migrations/          SQL files, applied in order
 tests/
 ```

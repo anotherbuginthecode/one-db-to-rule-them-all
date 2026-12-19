@@ -20,10 +20,12 @@ export async function ask(question: string, deps: Deps): Promise<Answer> {
   const results = await search(question, { limit: 6 }, deps)
   if (results.length === 0) return { answer: NO_ANSWER, sources: [] }
 
-  const answer = await deps.complete({
+  const reply = await deps.complete({
     system: SYSTEM,
     user: `${results.map(toSource).join("\n\n")}\n\nQuestion: ${question}`,
   })
+  // Some models write 【1†L9-L15】 instead of [1].
+  const answer = reply.replace(/【(\d+)[^】]*】/g, "[$1]")
 
   return { answer, sources: citedSources(answer, results) }
 }
@@ -34,8 +36,7 @@ function toSource(result: SearchResult, index: number) {
 
 // Only the sources the answer actually cites.
 function citedSources(answer: string, results: SearchResult[]): Source[] {
-  // Some models write 【1】 instead of [1].
-  const cited = new Set([...answer.matchAll(/[[【](\d+)/g)].map((match) => Number(match[1])))
+  const cited = new Set([...answer.matchAll(/\[(\d+)/g)].map((match) => Number(match[1])))
 
   return results.flatMap(({ url, title, headingPath }, i) =>
     cited.has(i + 1) ? [{ number: i + 1, url, title, headingPath }] : [],

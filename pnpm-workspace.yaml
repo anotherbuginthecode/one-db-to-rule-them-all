@@ -1,2 +1,6 @@
 allowBuilds:
   esbuild: true
+
+# The web app is its own package, with its own dependencies.
+packages:
+  - src/client

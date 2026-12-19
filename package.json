@@ -7,9 +7,11 @@
     "start": "tsx --env-file=.env src/api/main.ts",
     "migrate": "tsx --env-file=.env src/api/infrastructure/postgres/migrate.ts",
     "test": "vitest run",
-    "typecheck": "tsc",
+    "typecheck": "tsc && pnpm --filter client typecheck",
     "preview": "tsx src/api/cli/preview.ts",
-    "evaluate": "tsx --env-file=.env src/api/cli/evaluate.ts"
+    "evaluate": "tsx --env-file=.env src/api/cli/evaluate.ts",
+    "dev:web": "pnpm --filter client dev",
+    "build:web": "pnpm --filter client build"
   },
   "keywords": [],
   "author": "",

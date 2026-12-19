@@ -23,3 +23,13 @@ test("does not call the model when nothing is found", async () => {
   expect(answer).toBe(NO_ANSWER)
   expect(deps.complete).not.toHaveBeenCalled()
 })
+
+test("cleans up the citation style of some models", async () => {
+  const deps = fakes()
+  deps.complete.mockResolvedValue("Use SKIP LOCKED【1†L9-L15】.")
+
+  const { answer, sources } = await ask("How?", deps)
+
+  expect(answer).toBe("Use SKIP LOCKED[1].")
+  expect(sources).toHaveLength(1)
+})
